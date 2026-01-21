@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Dashboard</h2>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+  <div class="col-md-4 mb-3">
+    <div class="card shadow-sm text-white bg-primary">
+      <div class="card-body">
+        <h5 class="card-title">Total Requests</h5>
+        <p class="card-text fs-3">{{ total_requests }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 mb-3">
+    <div class="card shadow-sm text-white bg-danger">
+      <div class="card-body">
+        <h5 class="card-title">Total Errors</h5>
+        <p class="card-text fs-3">{{ error_counts.values()|sum }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 mb-3">
+    <div class="card shadow-sm text-white bg-success">
+      <div class="card-body">
+        <h5 class="card-title">Top IPs with Errors</h5>
+        <p class="card-text fs-3">{{ top_ips.values()|sum }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row">
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title text-center">Errors by Type</h5>
+        <canvas id="errorChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title text-center">Top IPs Causing Errors</h5>
+        <canvas id="ipChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-12 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title text-center">Request Types Distribution</h5>
+        <canvas id="requestChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Another Log Button -->
+<div class="text-center mb-4">
+  <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg">Upload Another Log</a>
+</div>
+
+<!-- Chart Data: VS Code Friendly -->
+<div id="chart-data"
+     data-errors='{{ error_counts | tojson | safe }}'
+     data-ips='{{ top_ips | tojson | safe }}'
+     data-requests='{{ request_types | tojson | safe }}'>
+</div>
+
+<!-- Charts JS -->
+<script>
+const container = document.getElementById('chart-data');
+const errorData = JSON.parse(container.dataset.errors || '{}');
+const ipData = JSON.parse(container.dataset.ips || '{}');
+const requestData = JSON.parse(container.dataset.requests || '{}');
+
+// Doughnut Chart - Errors
+new Chart(document.getElementById('errorChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(errorData).length ? Object.keys(errorData) : ["No Data"],
+    datasets: [{
+      data: Object.values(errorData).length ? Object.values(errorData) : [0],
+      backgroundColor: Object.keys(errorData).map(() => '#' + Math.floor(Math.random()*16777215).toString(16))
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { title: { display: true, text: 'Errors by Type', font: { size: 18 } } }
+  }
+});
+
+// Bar Chart - Top IPs
+new Chart(document.getElementById('ipChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(ipData).length ? Object.keys(ipData) : ["No Data"],
+    datasets: [{
+      label: 'Error Count',
+      data: Object.values(ipData).length ? Object.values(ipData) : [0],
+      backgroundColor: '#36A2EB'
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { title: { display: true, text: 'Top IPs Causing Errors', font: { size: 18 } } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+
+// Line Chart - Request Types
+new Chart(document.getElementById('requestChart').getContext('2d'), {
+  type: 'line',
+  data: {
+    labels: Object.keys(requestData).length ? Object.keys(requestData) : ["No Data"],
+    datasets: [{
+      label: 'Request Count',
+      data: Object.values(requestData).length ? Object.values(requestData) : [0],
+      borderColor: '#FF6384',
+      backgroundColor: 'rgba(255, 99, 132, 0.2)',
+      fill: true,
+      tension: 0.3
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { title: { display: true, text: 'Request Types Distribution', font: { size: 18 } } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+</script>
+
+{% endblock %}

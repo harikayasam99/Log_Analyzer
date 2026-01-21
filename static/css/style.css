@@ -1,0 +1,12 @@
+body {
+    background-color: #f8f9fa;
+}
+h3 {
+    color: #343a40;
+}
+canvas {
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0px 4px 8px rgba(0,0,0,0.1);
+}
